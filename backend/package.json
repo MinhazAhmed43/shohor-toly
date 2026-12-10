@@ -1,0 +1,27 @@
+{
+  "name": "shohor-toly-backend",
+  "version": "1.0.0",
+  "description": "Backend API and MongoDB layer for Shohor Toly Narayanganj",
+  "main": "src/server.js",
+  "type": "module",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "nodemon src/server.js",
+    "seed": "node src/utils/seed.js"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "cookie-parser": "^1.4.7",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "express-rate-limit": "^8.7.5",
+    "express-validator": "^7.2.1",
+    "jsonwebtoken": "^9.0.3",
+    "mongoose": "^8.9.5",
+    "nodemailer": "^10.6.4"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.9"
+  }
+}
