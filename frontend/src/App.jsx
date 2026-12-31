@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
 import { AppProvider } from './context/AppContext';
 import MainLayout from './components/layout/MainLayout';
@@ -39,6 +39,7 @@ import NeighborhoodManagePage from './pages/NeighborhoodManagePage';
 import MyNeighborhoodsPage from './pages/MyNeighborhoodsPage';
 import NeighborhoodMembersPage from './pages/NeighborhoodMembersPage';
 import NeighborhoodMapPage from './pages/NeighborhoodMapPage';
+import NeighborhoodMarketplacePage from './pages/NeighborhoodMarketplacePage';
 import ChatPage from './pages/ChatPage';
 import ChatModerationPage from './pages/ChatModerationPage';
 import MarketplacePage from './pages/MarketplacePage';
@@ -88,6 +89,7 @@ export default function App() {
             <Route path="/neighborhoods" element={<NeighborhoodsPage />} />
             <Route path="/neighborhoods/:slug/members" element={<NeighborhoodMembersPage />} />
             <Route path="/neighborhoods/:slug/map" element={<NeighborhoodMapPage />} />
+            <Route path="/neighborhoods/:slug/marketplace" element={<NeighborhoodMarketplacePage />} />
             <Route path="/neighborhoods/:slug/feed" element={<NeighborhoodFeedPage />} />
             <Route path="/neighborhoods/:slug/help" element={<NeighborhoodListingPage key="help" path="help-requests" />} />
             <Route path="/neighborhoods/:slug/lost-found" element={<NeighborhoodListingPage key="lost" path="lost-found" />} />
@@ -148,6 +150,8 @@ export default function App() {
               }
             />
           </Route>
+          <Route path="/merchant/register" element={<Navigate to="/profile" replace />} />
+          <Route path="*" element={<div className="py-20 text-center"><h1 className="text-2xl font-bold">404: Page not found</h1><a href="/" className="text-[#2563EB] underline">Back to home</a></div>} />
         </Routes>
       </BrowserRouter>
     </AppProvider>

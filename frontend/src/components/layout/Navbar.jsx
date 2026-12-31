@@ -16,6 +16,7 @@ export default function Navbar() {
     { to: '/', label: 'Home' },
     { to: '/explore', label: 'Explore' },
     { to: '/deals', label: 'Deals' },
+    { to: '/marketplace', label: 'Marketplace' },
     { to: '/businesses', label: 'Businesses' },
     { to: '/transport', label: 'Transport' },
     { to: '/community', label: 'Community' },

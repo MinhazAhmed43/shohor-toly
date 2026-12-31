@@ -27,13 +27,16 @@ import {
   authorizeRoles,
   verifyCookieOrigin,
   loginRateLimiter,
-  passwordResetRateLimiter
+  passwordResetRateLimiter,
+  registerRateLimiter,
+  resendRateLimiter,
+  forgotPasswordRateLimiter
 } from '../middleware/authMiddleware.js';
 
 const router = express.Router();
 
 // Auth routes
-router.post('/auth/register', passwordResetRateLimiter, register);
+router.post('/auth/register', registerRateLimiter, register);
 router.post('/auth/login', loginRateLimiter, login);
 router.post('/auth/refresh', verifyCookieOrigin, refreshSession);
 router.post('/auth/logout', verifyCookieOrigin, logout);
@@ -42,10 +45,10 @@ router.get('/auth/me', authenticateUser, getCurrentUser);
 
 // Email verification
 router.post('/auth/verify-email', verifyEmail);
-router.post('/auth/resend-verification', authenticateUser, passwordResetRateLimiter, resendVerification);
+router.post('/auth/resend-verification', authenticateUser, resendRateLimiter, resendVerification);
 
 // Password recovery
-router.post('/auth/forgot-password', passwordResetRateLimiter, forgotPassword);
+router.post('/auth/forgot-password', forgotPasswordRateLimiter, forgotPassword);
 router.post('/auth/reset-password', passwordResetRateLimiter, resetPassword);
 
 // User self-service profile

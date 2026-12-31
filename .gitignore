@@ -19,3 +19,6 @@ Thumbs.
 inspect.txt
 
 backend/uploads/
+
+.env.*
+!.env.example

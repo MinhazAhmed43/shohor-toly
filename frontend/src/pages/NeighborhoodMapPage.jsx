@@ -36,6 +36,7 @@ export default function NeighborhoodMapPage() {
   const [filter, setFilter] = useState('all');
   const [form, setForm] = useState(EMPTY);
   const [busy, setBusy] = useState(false);
+  const [editing, setEditing] = useState(null);
 
   const load = useCallback(async () => {
     try {
@@ -49,7 +50,7 @@ export default function NeighborhoodMapPage() {
     }
   }, [slug, isAuthenticated]);
 
-  useEffect(() => { setData(null); load(); }, [load]);
+  useEffect(() => { setData(null); setEditing(null); setForm(EMPTY); load(); }, [load]);
 
   if (error) return <p className="p-8 text-center text-red-600">{error}</p>;
   if (!data) return <div className="max-w-3xl mx-auto m-6 h-80 rounded-2xl bg-slate-100 animate-pulse" />;
@@ -65,9 +66,10 @@ export default function NeighborhoodMapPage() {
     e.preventDefault();
     setBusy(true);
     try {
-      await api.addPlace(hood._id, form);
-      toast.success('Place added');
-      setForm(EMPTY);
+      if (editing) await api.updatePlace(hood._id, editing, form);
+      else await api.addPlace(hood._id, form);
+      toast.success(editing ? 'Place updated' : 'Place added');
+      reset();
       await load();
     } catch (err) {
       fail(err);
@@ -76,11 +78,22 @@ export default function NeighborhoodMapPage() {
     }
   };
 
+  const reset = () => { setForm(EMPTY); setEditing(null); };
+  const edit = (place) => {
+    setEditing(place._id);
+    setForm({
+      name: place.name, category: place.category, address: place.address,
+      latitude: place.location.latitude, longitude: place.location.longitude
+    });
+    setTimeout(() => document.getElementById('place-form')?.scrollIntoView({ behavior: 'smooth' }), 0);
+  };
+
   const remove = async (place) => {
     if (!window.confirm(`Delete ${place.name}?`)) return;
     try {
       await api.deletePlace(hood._id, place._id);
       toast.success('Deleted');
+      if (place._id === editing) reset();
       await load();
     } catch (err) {
       fail(err);
@@ -132,15 +145,18 @@ export default function NeighborhoodMapPage() {
                 <p className="text-xs text-slate-500">{TYPES[p.category][0]}{p.address && `, ${p.address}`}</p>
               </div>
               {data.canManage && p.source === 'admin' && (
-                <Button size="sm" variant="outline" onClick={() => remove(p)}>Delete</Button>
+                <div className="flex gap-2 items-start">
+                  <Button size="sm" variant="outline" onClick={() => edit(p)}>Edit</Button>
+                  <Button size="sm" variant="outline" onClick={() => remove(p)}>Delete</Button>
+                </div>
               )}
             </li>
           ))}
         </ul>
 
         {data.canManage && (
-          <form onSubmit={save} className={card}>
-            <h3 className="font-bold text-sm">Add a place</h3>
+          <form id="place-form" onSubmit={save} className={card}>
+            <h3 className="font-bold text-sm">{editing ? 'Edit place' : 'Add a place'}</h3>
             <p className="text-xs text-slate-500">Click the map to choose the position.</p>
             <input required aria-label="Name" placeholder="Name" maxLength={140} className={input}
               value={form.name} onChange={set('name')} />
@@ -155,7 +171,8 @@ export default function NeighborhoodMapPage() {
               <input required aria-label="Longitude" placeholder="Longitude" type="number" step="any" className={input}
                 value={form.longitude} onChange={set('longitude')} />
             </div>
-            <Button type="submit" disabled={busy}>Add place</Button>
+            <Button type="submit" disabled={busy}>{editing ? 'Save changes' : 'Add place'}</Button>
+            {editing && <Button type="button" variant="outline" onClick={reset}>Cancel</Button>}
           </form>
         )}
       </div>

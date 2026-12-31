@@ -1,6 +1,6 @@
 import express, { Router } from 'express';
 import rateLimit from 'express-rate-limit';
-import { randomUUID } from 'node:crypto';
+import { randomUUID, createHash } from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { authenticateUser } from '../middleware/authMiddleware.js';
@@ -21,6 +21,23 @@ const limiter = rateLimit({
   message: { success: false, message: 'Too many uploads. Please try again later.' }
 });
 
+// Production: Cloudinary (host disks are temporary). Without its variables, files stay on local disk.
+async function toCloudinary(buffer, ext) {
+  const { CLOUDINARY_CLOUD_NAME: cloud, CLOUDINARY_API_KEY: key, CLOUDINARY_API_SECRET: secret } = process.env;
+  const params = `folder=shohor-toly&timestamp=${Math.floor(Date.now() / 1000)}`;
+  const form = new FormData();
+  for (const pair of params.split('&')) form.append(...pair.split('='));
+  form.append('api_key', key);
+  form.append('signature', createHash('sha1').update(params + secret).digest('hex'));
+  form.append('file', new Blob([buffer]), `photo.${ext}`);
+  const res = await fetch(`https://api.cloudinary.com/v1_1/${cloud}/image/upload`, {
+    method: 'POST', body: form, signal: AbortSignal.timeout(10000)
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(`Cloudinary upload failed (${res.status})`);
+  return data.secure_url;
+}
+
 const router = Router();
 router.post('/uploads', authenticateUser, limiter,
   express.raw({ type: ['image/jpeg', 'image/png', 'image/webp'], limit: '3mb' }),
@@ -28,6 +45,9 @@ router.post('/uploads', authenticateUser, limiter,
     try {
       const ext = Buffer.isBuffer(req.body) && kind(req.body);
       if (!ext) return res.status(400).json({ success: false, message: 'Choose a JPG, PNG or WEBP photo.' });
+      if (process.env.CLOUDINARY_CLOUD_NAME) {
+        return res.status(201).json({ success: true, url: await toCloudinary(req.body, ext) });
+      }
       const name = `${randomUUID()}.${ext}`;
       await mkdir(UPLOAD_DIR, { recursive: true });
       await writeFile(UPLOAD_DIR + name, req.body);

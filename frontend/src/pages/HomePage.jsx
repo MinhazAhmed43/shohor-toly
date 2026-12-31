@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   Search, MapPin, Tag, Store, AlertTriangle, Calendar,
@@ -7,12 +7,16 @@ import {
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import {
-  NARAYANGANJ_AREAS, CATEGORIES, MOCK_BUSINESSES,
-  MOCK_OFFERS, MOCK_REPORTS, MOCK_EVENTS, MOCK_EMERGENCY
+  NARAYANGANJ_AREAS, CATEGORIES
 } from '../utils/mockData';
+import { fetchOffersFromApi } from '../services/offerService';
+import { fetchBusinessesFromApi } from '../services/businessService';
+import { listRecords } from '../services/civicService';
+import { REPORT_CATEGORIES, REPORT_STATUSES, EVENT_CATEGORIES, EMERGENCY_CATEGORIES, formatDateTime } from '../utils/civicLabels';
 import OfferCard from '../components/business/OfferCard';
 import BusinessCard from '../components/business/BusinessCard';
 import TransportPreviewSection from '../components/transport/TransportPreviewSection';
+import LatestListings from '../components/marketplace/LatestListings';
 import Badge from '../components/common/Badge';
 
 const ICON_MAP = {
@@ -29,10 +33,32 @@ export default function HomePage() {
     navigate(`/explore?q=${encodeURIComponent(query)}`);
   };
 
-  const filteredBusinesses =
-    selectedArea === 'All Narayanganj'
-      ? MOCK_BUSINESSES
-      : MOCK_BUSINESSES.filter((b) => b.area === selectedArea);
+  // null = loading, false = request failed, array = data
+  const [data, setData] = useState({ offers: null, businesses: null, reports: null, events: null, emergency: null });
+
+  useEffect(() => {
+    let active = true;
+    const load = (key, request) =>
+      request
+        .then((res) => active && setData((d) => ({ ...d, [key]: res.items || res.data || [] })))
+        .catch(() => active && setData((d) => ({ ...d, [key]: false })));
+    load('offers', fetchOffersFromApi({ status: 'active', limit: 4 }));
+    load('businesses', fetchBusinessesFromApi({ limit: 50 }));
+    load('reports', listRecords('reports', { limit: 3 }));
+    load('events', listRecords('events', { limit: 3 }));
+    load('emergency', listRecords('emergency', { limit: 3 }));
+    return () => { active = false; };
+  }, []);
+
+  const businesses = (data.businesses || []).filter(
+    (b) => selectedArea === 'All Narayanganj' || b.area === selectedArea
+  );
+
+  const status = (list, empty) => {
+    if (list && list.length) return null;
+    const text = list === null ? 'Loading…' : list === false ? 'Could not load. Please refresh the page.' : empty;
+    return <p className="col-span-full text-sm text-slate-500">{text}</p>;
+  };
 
   return (
     <div>
@@ -40,7 +66,7 @@ export default function HomePage() {
       <section className="bg-gradient-to-br from-blue-600 via-[#2563EB] to-blue-800 text-white py-12 sm:py-16">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 text-center">
           <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-white/15 text-white mb-4">
-            <MapPin className="w-3.5 h-3.5 text-[#F59E0B]" /> Exploring Narayanganj • Demo Prototype
+            <MapPin className="w-3.5 h-3.5 text-[#F59E0B]" /> Exploring Narayanganj
           </span>
 
           <h1 className="text-3xl sm:text-5xl font-bold tracking-tight max-w-3xl mx-auto leading-tight">
@@ -141,7 +167,7 @@ export default function HomePage() {
               <h2 className="text-xl sm:text-2xl font-bold">Today’s Best Deals</h2>
             </div>
             <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-              Demo local discounts & coupons from Narayanganj merchants
+              Local discounts & coupons from Narayanganj merchants
             </p>
           </div>
           <Link to="/deals" className="text-sm font-semibold text-[#2563EB] flex items-center gap-1 hover:underline">
@@ -149,11 +175,14 @@ export default function HomePage() {
           </Link>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-          {MOCK_OFFERS.map((offer) => (
+          {status(data.offers, 'No active deals yet.')}
+          {(data.offers || []).slice(0, 4).map((offer) => (
             <OfferCard key={offer.id} offer={offer} />
           ))}
         </div>
       </section>
+
+      <LatestListings />
 
       {/* 6. Popular Local Businesses & 7. Explore Nearby Places */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 mt-12">
@@ -166,7 +195,7 @@ export default function HomePage() {
               </h2>
             </div>
             <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-              Verified local restaurants, shops, clinics & hangouts (Demo Data)
+              Verified local restaurants, shops, clinics & hangouts
             </p>
           </div>
           <Link to="/businesses" className="text-sm font-semibold text-[#2563EB] flex items-center gap-1 hover:underline">
@@ -174,7 +203,8 @@ export default function HomePage() {
           </Link>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-          {(filteredBusinesses.length ? filteredBusinesses : MOCK_BUSINESSES)
+          {status(data.businesses && businesses, 'No businesses listed for this area yet.')}
+          {businesses
             .slice(0, 3)
             .map((biz) => (
               <BusinessCard key={biz.id} business={biz} />
@@ -199,24 +229,25 @@ export default function HomePage() {
             </Link>
           </div>
           <div className="space-y-3">
-            {MOCK_REPORTS.map((rep) => (
+            {status(data.reports, 'No community reports yet.')}
+            {(data.reports || []).slice(0, 3).map((rep) => (
               <Link
-                key={rep.id}
-                to={`/community/${rep.id}`}
+                key={rep._id}
+                to={`/community/${rep._id}`}
                 className="block bg-white p-4 rounded-xl border border-slate-200 hover:border-blue-300 transition"
               >
                 <div className="flex items-center justify-between gap-2 mb-1">
-                  <Badge variant="gray">{rep.category}</Badge>
+                  <Badge variant="gray">{REPORT_CATEGORIES[rep.category] || rep.category}</Badge>
                   <Badge
                     variant={
-                      rep.status === 'Resolved'
+                      rep.status === 'resolved'
                         ? 'green'
-                        : rep.status === 'Under Review'
+                        : rep.status === 'under_review'
                         ? 'orange'
                         : 'blue'
                     }
                   >
-                    {rep.status}
+                    {REPORT_STATUSES[rep.status] || rep.status}
                   </Badge>
                 </div>
                 <h3 className="font-semibold text-sm text-[#1E293B] mt-1">{rep.title}</h3>
@@ -238,21 +269,18 @@ export default function HomePage() {
             </Link>
           </div>
           <div className="space-y-3">
-            {MOCK_EVENTS.map((ev) => (
+            {status(data.events, 'No upcoming events yet.')}
+            {(data.events || []).slice(0, 3).map((ev) => (
               <Link
-                key={ev.id}
-                to={`/events/${ev.id}`}
+                key={ev._id}
+                to={`/events/${ev._id}`}
                 className="flex gap-3 bg-white p-3.5 rounded-xl border border-slate-200 hover:border-blue-300 transition"
               >
-                <img
-                  src={ev.image}
-                  alt={ev.title}
-                  className="w-20 h-20 rounded-lg object-cover shrink-0"
-                />
+                {ev.images?.[0] && <img src={ev.images[0]} alt="" className="w-20 h-20 rounded-lg object-cover shrink-0" />}
                 <div className="min-w-0">
-                  <Badge variant="green">{ev.category}</Badge>
+                  <Badge variant="green">{EVENT_CATEGORIES[ev.category] || ev.category}</Badge>
                   <h3 className="font-semibold text-sm text-[#1E293B] mt-1 truncate">{ev.title}</h3>
-                  <p className="text-xs text-slate-500 mt-0.5">{ev.date} • {ev.venue}</p>
+                  <p className="text-xs text-slate-500 mt-0.5">{formatDateTime(ev.startDate)} • {ev.venue}</p>
                 </div>
               </Link>
             ))}
@@ -268,10 +296,10 @@ export default function HomePage() {
               <ShieldAlert className="w-6 h-6 text-red-600 shrink-0" />
               <div>
                 <h2 className="text-lg sm:text-xl font-bold text-red-900">
-                  Emergency Quick Access (Demo Directory)
+                  Emergency Quick Access
                 </h2>
                 <p className="text-xs text-red-700">
-                  Placeholder emergency contacts for UI testing — always verify official numbers in emergencies.
+                  Always verify official numbers in emergencies.
                 </p>
               </div>
             </div>
@@ -284,10 +312,11 @@ export default function HomePage() {
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            {MOCK_EMERGENCY.slice(0, 3).map((item) => (
-              <div key={item.id} className="bg-white p-3.5 rounded-xl border border-red-100 flex items-center justify-between gap-2">
+            {status(data.emergency, 'No emergency contacts added yet.')}
+            {(data.emergency || []).slice(0, 3).map((item) => (
+              <div key={item._id} className="bg-white p-3.5 rounded-xl border border-red-100 flex items-center justify-between gap-2">
                 <div className="min-w-0">
-                  <span className="text-[11px] font-semibold text-red-600">{item.category}</span>
+                  <span className="text-[11px] font-semibold text-red-600">{EMERGENCY_CATEGORIES[item.category] || item.category}</span>
                   <h3 className="font-bold text-sm text-[#1E293B] truncate">{item.name}</h3>
                   <p className="text-xs text-slate-500">{item.phone}</p>
                 </div>

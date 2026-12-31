@@ -95,6 +95,22 @@ export const createPlace = handle(async (req, res) => {
   res.status(201).json({ success: true, data: place });
 });
 
+export const updatePlace = handle(async (req, res) => {
+  if (!req.access.isAdmin) return fail(res, 403, 'Only neighborhood admins can manage the map.');
+  const { placeId } = req.params;
+  if (!isValidObjectId(placeId)) return fail(res, 400, 'Invalid place ID.');
+  const { data, error } = readInput(req.body);
+  if (error) return fail(res, 400, error);
+  // Filtering by neighborhood stops an admin from editing another area's place
+  const place = await NeighborhoodPlace.findOneAndUpdate(
+    { _id: placeId, neighborhood: req.neighborhood._id },
+    data,
+    { new: true, runValidators: true }
+  );
+  if (!place) return fail(res, 404, 'Place not found.');
+  res.json({ success: true, data: place });
+});
+
 export const deletePlace = handle(async (req, res) => {
   if (!req.access.isAdmin) return fail(res, 403, 'Only neighborhood admins can manage the map.');
   const { placeId } = req.params;

@@ -31,4 +31,5 @@ export const readNotifications = () => apiClient.patch('/neighborhoods/notificat
 // Neighborhood map
 export const getMap = (id) => apiClient.get(`/neighborhoods/${id}/map`);
 export const addPlace = (id, body) => apiClient.post(`/neighborhoods/${id}/map/places`, body);
+export const updatePlace = (id, placeId, body) => apiClient.put(`/neighborhoods/${id}/map/places/${placeId}`, body);
 export const deletePlace = (id, placeId) => apiClient.delete(`/neighborhoods/${id}/map/places/${placeId}`);

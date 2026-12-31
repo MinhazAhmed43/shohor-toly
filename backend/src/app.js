@@ -15,6 +15,9 @@ import adminManagementRoutes from './routes/adminManagementRoutes.js';
 import { notFoundHandler, errorHandler } from './middleware/securityMiddleware.js';
 
 const app = express();
+app.disable('x-powered-by');
+// Hosting providers put one proxy in front; needed for correct per-visitor rate limits
+if (process.env.NODE_ENV === 'production') app.set('trust proxy', 1);
 
 const allowedOrigin = process.env.CLIENT_URL || 'http://localhost:5173';
 

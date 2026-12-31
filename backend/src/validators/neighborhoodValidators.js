@@ -39,6 +39,7 @@ export const verificationRules = [
 export const membershipLimiter = rateLimit({
   windowMs: 60 * 60 * 1000,
   limit: 10,
+  keyGenerator: (req) => String(req.user._id), // per account, not per shared Wi-Fi IP
   standardHeaders: true,
   legacyHeaders: false,
   message: { success: false, message: 'Too many requests. Please try again after an hour.' }

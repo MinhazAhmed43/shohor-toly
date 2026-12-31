@@ -161,7 +161,14 @@ async function runSeed() {
 
   // 2. Areas
   for (const area of SEED_AREAS) {
-    await Area.findOneAndUpdate({ name: area.name, city: area.city }, area, { upsert: true, new: true });
+    const { coordinates, ...fields } = area;
+    const slug = area.name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+    // $setOnInsert: existing areas are never overwritten
+    await Area.findOneAndUpdate(
+      { name: area.name },
+      { $setOnInsert: { ...fields, slug, center: coordinates } },
+      { upsert: true }
+    );
   }
 
   // 3. Businesses

@@ -23,7 +23,12 @@ const EMPTY = {
 export default function MarketplacePage() {
   const [params, setParams] = useSearchParams();
   const tab = TABS.find((t) => t.id === params.get('tab')) || TABS[0];
-  const [filters, setFilters] = useState(EMPTY);
+  const [filters, setFilters] = useState(() => ({
+    ...EMPTY,
+    neighborhood: params.get('neighborhood') || '',
+    category: params.get('category') || '',
+    search: params.get('search') || ''
+  }));
   const [options, setOptions] = useState(null);
   const [neighborhoods, setNeighborhoods] = useState([]);
   const [result, setResult] = useState(null);

@@ -123,13 +123,19 @@ export const loginRateLimiter = rateLimit({
   }
 });
 
-export const passwordResetRateLimiter = rateLimit({
+// Each route gets its own counter so one action cannot block another
+const emailActionLimiter = () => rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 5,
   standardHeaders: true,
   legacyHeaders: false,
   message: {
     success: false,
-    message: 'Too many password reset or verification requests. Please try again later.'
+    message: 'Too many requests. Please wait 15 minutes and try again.'
   }
 });
+
+export const registerRateLimiter = emailActionLimiter();
+export const resendRateLimiter = emailActionLimiter();
+export const forgotPasswordRateLimiter = emailActionLimiter();
+export const passwordResetRateLimiter = emailActionLimiter();

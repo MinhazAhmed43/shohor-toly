@@ -15,6 +15,7 @@ router.get(`${base}/admin-stats`, authenticateUser, loadAccess, stats.adminStats
 
 router.get(`${base}/map`, ...canRead, map.getMap);
 router.post(`${base}/map/places`, authenticateUser, loadAccess, map.createPlace);
+router.put(`${base}/map/places/:placeId`, authenticateUser, loadAccess, map.updatePlace);
 router.delete(`${base}/map/places/:placeId`, authenticateUser, loadAccess, map.deletePlace);
 
 router.patch('/neighborhoods/:id/directory-privacy',

@@ -26,7 +26,11 @@ export const MARKETPLACE_REPORT_STATUSES = ['pending', 'reviewing', 'resolved', 
 
 // Only photos uploaded to this server, not outside links
 const isOwnUpload = (url) =>
-  isImageLink(url) && url.startsWith(`${PUBLIC_URL()}/uploads/`);
+  isImageLink(url) && (
+    url.startsWith(`${PUBLIC_URL()}/uploads/`) ||
+    (Boolean(process.env.CLOUDINARY_CLOUD_NAME) &&
+      url.startsWith(`https://res.cloudinary.com/${process.env.CLOUDINARY_CLOUD_NAME}/image/upload/`))
+  );
 
 const moderationEntrySchema = new Schema(
   {

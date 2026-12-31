@@ -54,6 +54,7 @@ export function Tabs({ slug }) {
       <Link to={`/neighborhoods/${slug}`}>About</Link>
       <Link to={`/neighborhoods/${slug}/members`}>Members</Link>
       <Link to={`/neighborhoods/${slug}/map`}>Map</Link>
+      <Link to={`/neighborhoods/${slug}/marketplace`}>Marketplace</Link>
       <Link to={`/neighborhoods/${slug}/feed`}>Feed</Link>
       <Link to={`/neighborhoods/${slug}/help`}>Help</Link>
       <Link to={`/neighborhoods/${slug}/lost-found`}>Lost &amp; Found</Link>

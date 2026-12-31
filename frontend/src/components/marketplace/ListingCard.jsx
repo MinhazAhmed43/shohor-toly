@@ -11,7 +11,7 @@ export function priceText(item) {
   return item.type === 'rent' ? `${amount} / ${item.rentPeriod}` : amount;
 }
 
-export default function ListingCard({ item }) {
+export default function ListingCard({ item, showSeller = false }) {
   const image = item.images?.[0];
   return (
     <Link to={`/marketplace/listings/${item._id}`}
@@ -28,6 +28,7 @@ export default function ListingCard({ item }) {
           {label(item.category)}{item.condition && `, ${label(item.condition)}`}
         </p>
         <p className="text-xs text-slate-500">{item.neighborhood?.name}</p>
+        {showSeller && item.owner?.name && <p className="text-xs text-slate-500">Seller: {item.owner.name}</p>}
         {['rent', 'service'].includes(item.type) && !item.isAvailable && (
           <p className="text-xs font-medium text-amber-600">Not available now</p>
         )}

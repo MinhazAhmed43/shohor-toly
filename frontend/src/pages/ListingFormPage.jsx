@@ -17,7 +17,10 @@ const TYPE_NAMES = { sell: 'Sell a product', rent: 'Rent out', exchange: 'Exchan
 export default function ListingFormPage() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const [form, setForm] = useState(EMPTY);
+  const [form, setForm] = useState(() => ({
+    ...EMPTY,
+    neighborhood: new URLSearchParams(window.location.search).get('neighborhood') || ''
+  }));
   const [options, setOptions] = useState(null);
   const [hoods, setHoods] = useState([]);
   const [error, setError] = useState('');

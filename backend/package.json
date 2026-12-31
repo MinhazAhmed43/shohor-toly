@@ -4,6 +4,7 @@
   "description": "Backend API and MongoDB layer for Shohor Toly Narayanganj",
   "main": "src/server.js",
   "type": "module",
+    "engines": { "node": ">=20" },
   "scripts": {
     "start": "node src/server.js",
     "dev": "nodemon src/server.js",
