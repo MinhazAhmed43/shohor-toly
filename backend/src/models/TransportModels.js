@@ -133,11 +133,10 @@ const transportScheduleSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-transportScheduleSchema.pre('validate', function checkDates(next) {
+transportScheduleSchema.pre('validate', function checkDates() {
   if (this.effectiveFrom && this.effectiveUntil && this.effectiveUntil < this.effectiveFrom) {
     this.invalidate('effectiveUntil', 'Effective-until date cannot be before effective-from date.');
   }
-  next();
 });
 
 // --------------------------------------------------

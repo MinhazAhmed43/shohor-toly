@@ -4,7 +4,9 @@
   "description": "Backend API and MongoDB layer for Shohor Toly Narayanganj",
   "main": "src/server.js",
   "type": "module",
-    "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "start": "node src/server.js",
     "dev": "nodemon src/server.js",
@@ -19,7 +21,7 @@
     "express-rate-limit": "^8.7.5",
     "express-validator": "^7.2.1",
     "jsonwebtoken": "^9.0.3",
-    "mongoose": "^8.9.5",
+    "mongoose": "^9.14.2",
     "nodemailer": "^10.6.4",
     "socket.io": "^4.8.4"
   },
