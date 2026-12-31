@@ -19,7 +19,10 @@ export default function Navbar() {
     { to: '/businesses', label: 'Businesses' },
     { to: '/transport', label: 'Transport' },
     { to: '/community', label: 'Community' },
-    { to: '/events', label: 'Events' }
+    { to: '/neighborhoods', label: 'Neighborhoods' },
+    { to: '/events', label: 'Events' },
+    { to: '/city-information', label: 'City Info' },
+    ...(isAuthenticated ? [{ to: '/chat', label: 'Messages' }] : [])
   ];
 
   // Determine dashboard route based on authenticated user's role
@@ -74,24 +77,6 @@ export default function Navbar() {
             </div>
           </div>
 
-          {/* Desktop Nav Links */}
-          <nav className="hidden lg:flex items-center gap-1">
-            {navLinks.map((item) => (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                className={({ isActive }) =>
-                  `px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
-                    isActive
-                      ? 'bg-blue-50 text-[#2563EB]'
-                      : 'text-slate-600 hover:text-[#1E293B] hover:bg-slate-50'
-                  }`
-                }
-              >
-                {item.label}
-              </NavLink>
-            ))}
-          </nav>
 
           {/* Right Actions */}
           <div className="hidden md:flex items-center gap-2">
@@ -159,6 +144,24 @@ export default function Navbar() {
             {mobileOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
           </button>
         </div>
+          {/* Desktop Nav Links */}
+          <nav className="hidden lg:flex items-center justify-center gap-1 pb-2 border-t border-slate-100 pt-2">
+            {navLinks.map((item) => (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                className={({ isActive }) =>
+                  `px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
+                    isActive
+                      ? 'bg-blue-50 text-[#2563EB]'
+                      : 'text-slate-600 hover:text-[#1E293B] hover:bg-slate-50'
+                  }`
+                }
+              >
+                {item.label}
+              </NavLink>
+            ))}
+          </nav>
       </div>
 
       {/* Mobile Drawer */}

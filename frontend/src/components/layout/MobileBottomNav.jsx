@@ -1,11 +1,12 @@
 import { NavLink } from 'react-router-dom';
-import { Home, Compass, Tag, Bus, User } from 'lucide-react';
+import { Home, Compass, Tag, Bus, User, Store } from 'lucide-react';
 
 export default function MobileBottomNav() {
   const items = [
     { to: '/', label: 'Home', icon: Home },
     { to: '/explore', label: 'Explore', icon: Compass },
     { to: '/deals', label: 'Deals', icon: Tag },
+    { to: '/marketplace', label: 'Market', icon: Store },
     { to: '/transport', label: 'Transport', icon: Bus },
     { to: '/dashboard', label: 'Account', icon: User }
   ];
@@ -17,7 +18,7 @@ export default function MobileBottomNav() {
           key={to}
           to={to}
           className={({ isActive }) =>
-            `flex flex-col items-center gap-0.5 px-2 py-1 text-[11px] font-medium ${
+            `flex flex-col items-center gap-0.5 px-1 py-1 text-[11px] font-medium ${
               isActive ? 'text-[#2563EB]' : 'text-slate-500'
             }`
           }

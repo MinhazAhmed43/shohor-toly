@@ -1,4 +1,3 @@
-
 import { useCallback, useEffect, useState } from 'react';
 import {
   Users, Store, Tag, AlertTriangle, RefreshCw,
@@ -6,9 +5,15 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import apiClient from '../api/apiClient';
-import { MOCK_REPORTS, MOCK_TRANSPORT } from '../utils/mockData';
+import ReportsReview from '../components/admin/civic/ReportsReview';
+import CivicCrudPanel from '../components/admin/civic/CivicCrudPanel';
+import { adminList } from '../services/civicService';
 import PageHeader from '../components/common/PageHeader';
 import MerchantApplicationsReview from '../components/admin/MerchantApplicationsReview';
+import TransportManagement from '../components/admin/transport/TransportManagement';
+import MarketplaceModeration from '../components/marketplace/MarketplaceModeration';
+import AdminManagement from '../components/admin/AdminManagement';
+import NeighborhoodManagement from '../components/admin/NeighborhoodManagement';
 
 const statusClasses = {
   pending: 'bg-amber-100 text-amber-800',
@@ -31,6 +36,13 @@ function formatDate(value) {
 
 export default function AdminDashboardPage() {
   const [section, setSection] = useState('businesses');
+  const [reportCount, setReportCount] = useState('-');
+
+  useEffect(() => {
+    adminList('reports', { limit: 1 })
+      .then((res) => setReportCount(res.pagination.total))
+      .catch(() => {});
+  }, [section]);
   const [status, setStatus] = useState('pending');
   const [businesses, setBusinesses] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -165,7 +177,11 @@ export default function AdminDashboardPage() {
     { id: 'applications', label: 'Merchant Applications' },
     { id: 'offers', label: 'Offer Moderation' },
     { id: 'reports', label: 'Community Reports' },
-    { id: 'transport', label: 'Transport Management' }
+    { id: 'civic', label: 'Events, Emergency & City' },
+    { id: 'transport', label: 'Transport Management' },
+    { id: 'neighborhoods', label: 'Neighborhoods' },
+    { id: 'marketplace', label: 'Marketplace' },
+    { id: 'admins', label: 'Admin Management' }
   ];
 
   return (
@@ -182,7 +198,7 @@ export default function AdminDashboardPage() {
             { label: 'Merchant Applications', value: 'Live review', icon: Users, color: 'text-blue-600' },
             { label: 'Business Submissions', value: 'Live review', icon: Store, color: 'text-green-600' },
             { label: 'Offer Moderation', value: 'Live review', icon: Tag, color: 'text-amber-600' },
-            { label: 'Community Reports', value: String(MOCK_REPORTS.length), icon: AlertTriangle, color: 'text-red-600' }
+            { label: 'Community Reports', value: String(reportCount), icon: AlertTriangle, color: 'text-red-600' }
           ].map((item) => (
             <div key={item.label} className="bg-white p-4 rounded-xl border border-slate-200">
               <div className="flex justify-between items-center">
@@ -447,33 +463,15 @@ export default function AdminDashboardPage() {
           </section>
         )}
 
-        {section === 'reports' && (
-          <div className="bg-white rounded-2xl border border-slate-200 p-5">
-            <h2 className="font-bold mb-3">Community Reports</h2>
-            <p className="text-xs text-amber-700 mb-3">Existing demo data only.</p>
-            {MOCK_REPORTS.map((report) => (
-              <div key={report.id} className="py-3 border-b last:border-0 text-sm">
-                <strong>{report.title}</strong>
-                <p className="text-slate-500">{report.category} · {report.area} · {report.status}</p>
-              </div>
-            ))}
-          </div>
-        )}
+        {section === 'reports' && <ReportsReview />}
 
-        {section === 'transport' && (
-          <div className="bg-white rounded-2xl border border-slate-200 p-5">
-            <h2 className="font-bold mb-3">Transport Management</h2>
-            <p className="text-xs text-amber-700 mb-3">Existing demo data only.</p>
-            {MOCK_TRANSPORT.map((route) => (
-              <div key={route.id} className="py-3 border-b last:border-0 text-sm">
-                <strong>{route.name}</strong>
-                <p className="text-slate-500">
-                  {route.type} · {route.from} → {route.to} · Sample fare ৳{route.fare}
-                </p>
-              </div>
-            ))}
-          </div>
-        )}
+        {section === 'civic' && <CivicCrudPanel />}
+
+        {section === 'transport' && <TransportManagement />}
+
+        {section === 'neighborhoods' && <NeighborhoodManagement />}
+        {section === 'marketplace' && <MarketplaceModeration />}
+        {section === 'admins' && <AdminManagement />}
       </div>
     </div>
   );

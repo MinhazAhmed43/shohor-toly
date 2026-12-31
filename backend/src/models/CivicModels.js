@@ -1,83 +1,100 @@
 import mongoose from 'mongoose';
 
-// K. Community Reports Schema
-const communityReportSchema = new mongoose.Schema(
+const { Schema } = mongoose;
+
+const location = {
+  latitude: { type: Number, default: null, min: -90, max: 90 },
+  longitude: { type: Number, default: null, min: -180, max: 180 }
+};
+const text = (max, extra = {}) => ({ type: String, trim: true, maxlength: max, default: '', ...extra });
+const required = (max, extra = {}) => ({ type: String, trim: true, maxlength: max, required: true, ...extra });
+const userRef = { type: Schema.Types.ObjectId, ref: 'User', default: null };
+
+export const REPORT_CATEGORIES = ['road_damage', 'waterlogging', 'garbage', 'drainage', 'streetlight', 'water_supply', 'traffic', 'safety', 'other'];
+export const REPORT_STATUSES = ['pending', 'under_review', 'in_progress', 'resolved', 'rejected'];
+export const EVENT_CATEGORIES = ['cultural', 'sports', 'education', 'community', 'public_meeting', 'festival', 'religious_social', 'volunteer', 'other'];
+export const EMERGENCY_CATEGORIES = ['hospital', 'ambulance', 'police', 'fire_service', 'pharmacy', 'blood_donation', 'helpline', 'other'];
+export const CITY_CATEGORIES = ['public_place', 'government_office', 'public_facility', 'tourist_historical', 'public_service', 'city_guide', 'other'];
+
+const communityReportSchema = new Schema(
   {
-    title: { type: String, required: true, trim: true, maxlength: 160 },
-    description: { type: String, required: true, trim: true },
-    category: {
-      type: String,
-      enum: ['road_damage', 'waterlogging', 'garbage', 'drainage', 'streetlight', 'safety', 'other'],
-      required: true,
-      index: true
-    },
-    location: {
-      latitude: { type: Number, default: null },
-      longitude: { type: Number, default: null }
-    },
-    area: { type: String, required: true, trim: true, index: true },
+    title: required(160),
+    description: required(3000),
+    category: { type: String, enum: REPORT_CATEGORIES, required: true, index: true },
+    location,
+    area: required(120, { index: true }),
     images: [{ type: String }],
-    status: {
-      type: String,
-      enum: ['pending', 'under_review', 'resolved', 'rejected'],
-      default: 'pending',
-      index: true
-    },
-    source: { type: String, default: 'Demo Citizen Submission' }
+    status: { type: String, enum: REPORT_STATUSES, default: 'pending', index: true },
+    reportedBy: { ...userRef, index: true },
+    adminResponse: text(2000),
+    reviewedBy: userRef,
+    source: { type: String, default: 'Community Submission' }
   },
   { timestamps: true }
 );
 
-// L. Events Schema
-const eventSchema = new mongoose.Schema(
+const eventSchema = new Schema(
   {
-    title: { type: String, required: true, trim: true },
-    description: { type: String, required: true, trim: true },
-    category: { type: String, required: true, trim: true, index: true },
-    venue: { type: String, required: true, trim: true },
-    location: {
-      latitude: { type: Number, default: null },
-      longitude: { type: Number, default: null }
-    },
+    title: required(200),
+    description: required(5000),
+    category: { type: String, enum: EVENT_CATEGORIES, required: true, index: true },
+    venue: required(250),
+    area: text(120),
+    location,
     startDate: { type: Date, required: true, index: true },
-    endDate: { type: Date, required: true },
-    images: [{ type: String }],
-    organizer: { type: String, default: null },
-    status: {
-      type: String,
-      enum: ['upcoming', 'ongoing', 'completed', 'cancelled', 'demo'],
-      default: 'demo'
+    endDate: {
+      type: Date,
+      required: true,
+      validate: {
+        validator(value) { return !this.startDate || value >= this.startDate; },
+        message: 'End date must be after start date.'
+      }
     },
-    source: { type: String, default: 'Shohor Toly Demo Dataset' }
+    images: [{ type: String }],
+    organizer: text(200),
+    // Phase 14: null = city-wide event
+    neighborhood: { type: Schema.Types.ObjectId, ref: 'Neighborhood', default: null, index: true },
+    visibility: { type: String, enum: ['public', 'members_only'], default: 'public' },
+    createdBy: userRef,
+    contactInfo: text(200),
+    status: { type: String, enum: ['upcoming', 'ongoing', 'completed', 'cancelled', 'demo'], default: 'upcoming' },
+    isPublished: { type: Boolean, default: false, index: true },
+    source: { type: String, default: 'Admin Entry' }
   },
   { timestamps: true }
 );
 
-// M. Emergency Contacts Schema
-const emergencyContactSchema = new mongoose.Schema(
+const emergencyContactSchema = new Schema(
   {
-    name: { type: String, required: true, trim: true },
-    category: {
-      type: String,
-      enum: ['hospital', 'ambulance', 'police', 'fire_service', 'pharmacy', 'blood_donation', 'other'],
-      required: true,
-      index: true
-    },
-    phone: { type: String, required: true, trim: true },
-    address: { type: String, default: '' },
-    area: { type: String, default: 'Narayanganj' },
-    location: {
-      latitude: { type: Number, default: null },
-      longitude: { type: Number, default: null }
-    },
-    is24x7: { type: Boolean, default: true },
-    verificationStatus: {
-      type: String,
-      enum: ['demo_placeholder', 'unverified', 'verified'],
-      default: 'demo_placeholder'
-    },
-    source: { type: String, default: 'Phase 2/5 Demo Placeholder' },
-    lastVerifiedAt: { type: Date, default: null }
+    name: required(200),
+    category: { type: String, enum: EMERGENCY_CATEGORIES, required: true, index: true },
+    phone: required(40),
+    altPhone: text(40),
+    address: text(300),
+    area: text(120),
+    services: text(1000),
+    openingHours: text(200),
+    location,
+    is24x7: { type: Boolean, default: false },
+    verificationStatus: { type: String, enum: ['demo_placeholder', 'unverified', 'verified'], default: 'unverified' },
+    lastVerifiedAt: { type: Date, default: null },
+    isActive: { type: Boolean, default: true, index: true },
+    source: { type: String, default: 'Admin Entry' }
+  },
+  { timestamps: true }
+);
+
+const cityInformationSchema = new Schema(
+  {
+    title: required(200),
+    description: required(5000),
+    category: { type: String, enum: CITY_CATEGORIES, required: true, index: true },
+    address: text(300),
+    area: text(120),
+    image: text(1000),
+    location,
+    contactInfo: text(200),
+    isPublished: { type: Boolean, default: false, index: true }
   },
   { timestamps: true }
 );
@@ -85,3 +102,4 @@ const emergencyContactSchema = new mongoose.Schema(
 export const CommunityReport = mongoose.model('CommunityReport', communityReportSchema);
 export const Event = mongoose.model('Event', eventSchema);
 export const EmergencyContact = mongoose.model('EmergencyContact', emergencyContactSchema);
+export const CityInformation = mongoose.model('CityInformation', cityInformationSchema);

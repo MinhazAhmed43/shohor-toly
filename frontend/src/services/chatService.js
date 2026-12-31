@@ -1,0 +1,20 @@
+import apiClient from '../api/apiClient';
+
+export const conversations = (page) => apiClient.get('/chat/conversations', { params: { page } });
+export const openGroup = (neighborhoodId) => apiClient.post(`/chat/groups/${neighborhoodId}`);
+export const searchUsers = (search) => apiClient.get('/chat/users', { params: { search } });
+export const startPrivate = (userId) => apiClient.post('/chat/private', { userId });
+export const messages = (id, before) => apiClient.get(`/chat/conversations/${id}/messages`, { params: { before } });
+export const send = (id, body) => apiClient.post(`/chat/conversations/${id}/messages`, body);
+export const markRead = (id) => apiClient.post(`/chat/conversations/${id}/read`);
+export const edit = (messageId, text) => apiClient.patch(`/chat/messages/${messageId}`, { text });
+export const remove = (messageId) => apiClient.delete(`/chat/messages/${messageId}`);
+export const react = (messageId, emoji) => apiClient.post(`/chat/messages/${messageId}/reaction`, { emoji });
+export const report = (messageId, reason) => apiClient.post(`/chat/messages/${messageId}/report`, { reason });
+export const blocks = () => apiClient.get('/chat/blocks');
+export const block = (userId) => apiClient.post('/chat/blocks', { userId });
+export const unblock = (userId) => apiClient.delete(`/chat/blocks/${userId}`);
+export const members = (neighborhoodId) => apiClient.get(`/neighborhoods/${neighborhoodId}/members`, { params: { limit: 50 } });
+export const reports = (params) => apiClient.get('/chat/reports', { params });
+export const review = (reportId, body) => apiClient.patch(`/chat/reports/${reportId}`, body);
+export const moderationLog = (params) => apiClient.get('/chat/moderation-log', { params });

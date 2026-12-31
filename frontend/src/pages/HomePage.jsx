@@ -1,18 +1,18 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
-  Search, MapPin, Tag, Store, Bus, AlertTriangle, Calendar,
+  Search, MapPin, Tag, Store, AlertTriangle, Calendar,
   ShieldAlert, ArrowRight, Utensils, Shirt, HeartPulse, Pill,
   ShoppingBag, GraduationCap, Trees, Wrench, PhoneCall
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import {
   NARAYANGANJ_AREAS, CATEGORIES, MOCK_BUSINESSES,
-  MOCK_OFFERS, MOCK_TRANSPORT, MOCK_REPORTS, MOCK_EVENTS, MOCK_EMERGENCY
+  MOCK_OFFERS, MOCK_REPORTS, MOCK_EVENTS, MOCK_EMERGENCY
 } from '../utils/mockData';
 import OfferCard from '../components/business/OfferCard';
 import BusinessCard from '../components/business/BusinessCard';
-import TransportCard from '../components/transport/TransportCard';
+import TransportPreviewSection from '../components/transport/TransportPreviewSection';
 import Badge from '../components/common/Badge';
 
 const ICON_MAP = {
@@ -182,35 +182,8 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 8. Public Transport Preview */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 mt-12">
-        <div className="bg-blue-50/70 border border-blue-200 rounded-2xl p-5 sm:p-7">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
-            <div>
-              <div className="flex items-center gap-2">
-                <Bus className="w-5 h-5 text-[#2563EB]" />
-                <h2 className="text-xl sm:text-2xl font-bold">Public Transport Hub</h2>
-                <Badge variant="blue">Sample Schedules</Badge>
-              </div>
-              <p className="text-xs sm:text-sm text-slate-600 mt-1">
-                Compare Bus, Train & Launch routes from Narayanganj. Status badges are UI previews.
-              </p>
-            </div>
-            <Link
-              to="/transport"
-              className="px-4 py-2 rounded-lg bg-[#2563EB] text-white text-sm font-semibold hover:bg-blue-700 self-start"
-            >
-              Search All Routes
-            </Link>
-          </div>
-
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            {MOCK_TRANSPORT.slice(0, 2).map((route) => (
-              <TransportCard key={route.id} route={route} />
-            ))}
-          </div>
-        </div>
-      </section>
+      {/* 8. Public Transport Preview (real data) */}
+      <TransportPreviewSection />
 
       {/* 9. Community Updates & 10. Upcoming Events */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 mt-12 grid grid-cols-1 lg:grid-cols-2 gap-8">

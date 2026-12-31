@@ -6,6 +6,14 @@ import apiClient, {
 
 const AuthContext = createContext(null);
 
+// The refresh token works only once, so two calls at the same time must share one request
+// (React StrictMode runs effects twice in development)
+let refreshing = null;
+const refreshOnce = () => {
+  refreshing ||= apiClient.post('/auth/refresh').finally(() => { refreshing = null; });
+  return refreshing;
+};
+
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [authLoading, setAuthLoading] = useState(true);
@@ -23,7 +31,7 @@ export function AuthProvider({ children }) {
   const restoreSession = useCallback(async () => {
     try {
       setAuthLoading(true);
-      const res = await apiClient.post('/auth/refresh');
+      const res = await refreshOnce();
       if (res?.data?.accessToken && res?.data?.user) {
         setAccessToken(res.data.accessToken);
         setUser(res.data.user);

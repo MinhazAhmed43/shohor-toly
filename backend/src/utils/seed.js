@@ -9,10 +9,6 @@ import {
   Business,
   Offer,
   Place,
-  TransportRoute,
-  TransportStop,
-  TransportSchedule,
-  TransportFare,
   CommunityReport,
   Event,
   EmergencyContact
@@ -278,67 +274,8 @@ async function runSeed() {
     await Place.findOneAndUpdate({ name: place.name }, place, { upsert: true, new: true });
   }
 
-  // 6. Transport Routes, Stops, Schedules & Fares (Explicitly labelled unverified/estimated demo)
-  const routeDoc = await TransportRoute.findOneAndUpdate(
-    { name: 'Chashara – Gulistan Express (Demo Route)' },
-    {
-      name: 'Chashara – Gulistan Express (Demo Route)',
-      transportType: 'bus',
-      departureLocation: 'Chashara, Narayanganj',
-      arrivalLocation: 'Gulistan, Dhaka',
-      stops: ['Chashara', 'Signboard', 'Shonir Akhra', 'Jatrabari', 'Gulistan'],
-      operator: 'Demo Commuter Service',
-      routeDescription: 'Sample commuter bus corridor representation (unverified demo data).',
-      isActive: true,
-      source: 'Shohor Toly Demo Dataset',
-      lastVerifiedAt: null,
-      dataStatus: 'unverified'
-    },
-    { upsert: true, new: true }
-  );
-
-  await TransportStop.findOneAndUpdate(
-    { name: 'Chashara Bus Stand (Demo Stop)' },
-    {
-      name: 'Chashara Bus Stand (Demo Stop)',
-      location: { latitude: 23.6238, longitude: 90.5002 },
-      address: 'Chashara Crossing, Narayanganj',
-      area: 'Chashara',
-      transportType: 'bus',
-      source: 'Shohor Toly Demo Dataset',
-      dataStatus: 'unverified'
-    },
-    { upsert: true, new: true }
-  );
-
-  await TransportSchedule.findOneAndUpdate(
-    { route: routeDoc._id, departureTime: '08:00 AM (Sample)' },
-    {
-      route: routeDoc._id,
-      departureTime: '08:00 AM (Sample)',
-      arrivalTime: '09:15 AM (Estimated)',
-      operatingDays: ['Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday'],
-      status: 'demo',
-      source: 'Shohor Toly Demo Dataset',
-      dataStatus: 'estimated'
-    },
-    { upsert: true, new: true }
-  );
-
-  await TransportFare.findOneAndUpdate(
-    { route: routeDoc._id, fromStop: 'Chashara', toStop: 'Gulistan' },
-    {
-      route: routeDoc._id,
-      fromStop: 'Chashara',
-      toStop: 'Gulistan',
-      fare: 55,
-      currency: 'BDT',
-      status: 'demo',
-      source: 'Shohor Toly Demo Dataset',
-      dataStatus: 'unverified'
-    },
-    { upsert: true, new: true }
-  );
+  // 6. Transport data is NOT seeded. Admins add real routes, stops, schedules and fares
+  //    from the Admin Dashboard (Phase 9).
 
   // 7. Community Reports
   await CommunityReport.findOneAndUpdate(

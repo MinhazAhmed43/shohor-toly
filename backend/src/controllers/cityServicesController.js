@@ -2,10 +2,6 @@ import {
   Category,
   Area,
   Place,
-  TransportRoute,
-  TransportStop,
-  TransportSchedule,
-  TransportFare,
   CommunityReport,
   Event,
   EmergencyContact
@@ -77,82 +73,6 @@ export async function getPlaceById(req, res, next) {
     const item = await Place.findById(id).lean();
     if (!item) return res.status(404).json({ success: false, message: 'Place not found.' });
     res.json({ success: true, data: item });
-  } catch (err) {
-    next(err);
-  }
-}
-
-// Transport APIs (Includes source, lastVerifiedAt, dataStatus)
-export async function getTransportRoutes(req, res, next) {
-  try {
-    const { transportType, from, to } = req.query;
-    const filter = { isActive: true };
-    if (transportType && transportType !== 'all') filter.transportType = transportType.toLowerCase();
-    if (from) filter.departureLocation = new RegExp(from.trim(), 'i');
-    if (to) filter.arrivalLocation = new RegExp(to.trim(), 'i');
-    const data = await TransportRoute.find(filter).lean();
-    res.json({ success: true, data });
-  } catch (err) {
-    next(err);
-  }
-}
-
-export async function getTransportRouteById(req, res, next) {
-  try {
-    const { id } = req.params;
-    if (!isValidObjectId(id)) return res.status(400).json({ success: false, message: 'Invalid route ID.' });
-    const route = await TransportRoute.findById(id).lean();
-    if (!route) return res.status(404).json({ success: false, message: 'Transport route not found.' });
-
-    const [schedules, fares] = await Promise.all([
-      TransportSchedule.find({ route: id }).lean(),
-      TransportFare.find({ route: id }).lean()
-    ]);
-
-    res.json({ success: true, data: { ...route, schedules, fares } });
-  } catch (err) {
-    next(err);
-  }
-}
-
-export async function getTransportStops(req, res, next) {
-  try {
-    const { transportType, area } = req.query;
-    const filter = {};
-    if (transportType) filter.transportType = transportType.toLowerCase();
-    if (area) filter.area = new RegExp(area.trim(), 'i');
-    const data = await TransportStop.find(filter).lean();
-    res.json({ success: true, data });
-  } catch (err) {
-    next(err);
-  }
-}
-
-export async function getTransportSchedules(req, res, next) {
-  try {
-    const { route } = req.query;
-    const filter = {};
-    if (route && isValidObjectId(route)) filter.route = route;
-    const data = await TransportSchedule.find(filter)
-      .populate('route', 'name transportType departureLocation arrivalLocation')
-      .lean();
-    res.json({ success: true, data });
-  } catch (err) {
-    next(err);
-  }
-}
-
-export async function getTransportFares(req, res, next) {
-  try {
-    const { route, fromStop, toStop } = req.query;
-    const filter = {};
-    if (route && isValidObjectId(route)) filter.route = route;
-    if (fromStop) filter.fromStop = new RegExp(fromStop.trim(), 'i');
-    if (toStop) filter.toStop = new RegExp(toStop.trim(), 'i');
-    const data = await TransportFare.find(filter)
-      .populate('route', 'name transportType')
-      .lean();
-    res.json({ success: true, data });
   } catch (err) {
     next(err);
   }

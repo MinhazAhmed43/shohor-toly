@@ -1,3 +1,4 @@
+import ImageUpload from '../components/common/ImageUpload';
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -293,6 +294,7 @@ export default function UserProfilePage() {
                 placeholder="https://example.com/avatar.jpg"
                 className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl"
               />
+              <ImageUpload onUploaded={(url) => setProfileForm((f) => ({ ...f, profileImage: url }))} />
             </div>
 
             <button

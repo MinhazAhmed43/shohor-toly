@@ -1,4 +1,3 @@
-
 import { Router } from 'express';
 
 import { getDbStatus } from '../config/db.js';
@@ -15,8 +14,27 @@ import {
 import {
   businessValidationRules,
   offerValidationRules,
-  reportValidationRules,
-  reviewValidationRules
+  reviewValidationRules,
+  transportRouteCreateRules,
+  transportRouteUpdateRules,
+  transportStopCreateRules,
+  transportStopUpdateRules,
+  transportScheduleCreateRules,
+  transportScheduleUpdateRules,
+  transportFareCreateRules,
+  transportFareUpdateRules,
+  transportRequestRules,
+  transportSearchQueryRules,
+  transportRouteQueryRules,
+  vehicleCreateRules,
+  vehicleUpdateRules,
+  vehicleStatusRules,
+  manualUpdateCreateRules,
+  manualUpdateEditRules,
+  publicVehicleQueryRules,
+  statusSummaryQueryRules,
+  vehicleHistoryQueryRules,
+  adminVehicleListQueryRules
 } from '../validators/apiValidators.js';
 
 import {
@@ -47,19 +65,7 @@ import {
   getAreas,
   getAreaById,
   getPlaces,
-  getPlaceById,
-  getTransportRoutes,
-  getTransportRouteById,
-  getTransportStops,
-  getTransportSchedules,
-  getTransportFares,
-  getReports,
-  getReportById,
-  createReport,
-  getEvents,
-  getEventById,
-  getEmergencyContacts,
-  getEmergencyContactById
+  getPlaceById
 } from '../controllers/cityServicesController.js';
 
 import {
@@ -74,7 +80,67 @@ import {
   markMerchantNotificationRead
 } from '../controllers/merchantBusinessController.js';
 
+import {
+  getTransportRoutes,
+  getTransportRouteById,
+  getRouteStops,
+  getRouteSchedules,
+  getRouteFares,
+  searchTransportRoutes,
+  getTransportMapData,
+  getTransportTypes,
+  adminListRoutes,
+  adminGetRoute,
+  adminCreateRoute,
+  adminUpdateRoute,
+  adminSetRouteStatus,
+  adminDeleteRoute,
+  adminCreateStop,
+  adminUpdateStop,
+  adminDeleteStop,
+  adminCreateSchedule,
+  adminUpdateSchedule,
+  adminDeleteSchedule,
+  adminCreateFare,
+  adminUpdateFare,
+  adminDeleteFare
+} from '../controllers/transportController.js';
+
+import {
+  transportRequestLimiter,
+  createRouteRequest,
+  getMyRouteRequests,
+  withdrawRouteRequest,
+  adminListRouteRequests,
+  adminReviewRouteRequest
+} from '../controllers/transportRequestController.js';
+
+import { authenticateDevice } from '../middleware/deviceAuthMiddleware.js';
+
+import {
+  gpsIpLimiter,
+  gpsVehicleLimiter,
+  receiveGpsUpdate,
+  getPublicRouteStatus,
+  getPublicVehicles,
+  getPublicVehicleLocation,
+  getPublicStatusSummary,
+  adminListVehicles,
+  adminGetVehicle,
+  adminRegisterVehicle,
+  adminUpdateVehicle,
+  adminSetVehicleStatus,
+  adminRotateDeviceKey,
+  adminRevokeDeviceKey,
+  adminGetVehicleHistory,
+  adminCreateManualUpdate,
+  adminCorrectManualUpdate
+} from '../controllers/trackingController.js';
+
 const router = Router();
+
+// Every admin transport endpoint needs a logged-in admin
+const adminOnly = [authenticateUser, authorizeRoles('admin')];
 
 // Health check
 router.get('/health', (_req, res) => {
@@ -266,32 +332,153 @@ router.get('/areas/:id', getAreaById);
 router.get('/places', getPlaces);
 router.get('/places/:id', getPlaceById);
 
-// Transport
+// Public transport (Phase 9)
 router.get('/transport/routes', getTransportRoutes);
-router.get('/transport/routes/:id', getTransportRouteById);
-router.get('/transport/stops', getTransportStops);
-router.get('/transport/schedules', getTransportSchedules);
-router.get('/transport/fares', getTransportFares);
-
-// Community reports
-router.get('/reports', getReports);
-router.get('/reports/:id', getReportById);
-
-router.post(
-  '/reports',
-  authenticateUser,
-  reportValidationRules,
+router.get('/transport/types', getTransportTypes);
+router.get('/transport/search', transportSearchQueryRules, validateRequest, searchTransportRoutes);
+router.get('/transport/map', getTransportMapData);
+router.get('/transport/routes/:id', transportRouteQueryRules, validateRequest, getTransportRouteById);
+router.get('/transport/routes/:id/stops', getRouteStops);
+router.get(
+  '/transport/routes/:id/schedules',
+  transportRouteQueryRules,
   validateRequest,
-  createReport
+  getRouteSchedules
+);
+router.get('/transport/routes/:id/fares', transportRouteQueryRules, validateRequest, getRouteFares);
+
+// Transport status and vehicle tracking (Phase 11) - public, read only
+router.get('/transport/routes/:id/status', getPublicRouteStatus);
+router.get('/transport/status-summary', statusSummaryQueryRules, validateRequest, getPublicStatusSummary);
+router.get('/transport/vehicles', publicVehicleQueryRules, validateRequest, getPublicVehicles);
+router.get('/transport/vehicles/:id/location', getPublicVehicleLocation);
+
+// GPS devices send positions here. They log in with a per-vehicle device key, not with a user token.
+router.post(
+  '/transport/tracking/gps',
+  gpsIpLimiter,
+  gpsVehicleLimiter,
+  authenticateDevice,
+  receiveGpsUpdate
 );
 
-// Events
-router.get('/events', getEvents);
-router.get('/events/:id', getEventById);
+// Route requests from users (logged-in users only)
+router.post(
+  '/transport/requests',
+  authenticateUser,
+  transportRequestLimiter,
+  transportRequestRules,
+  validateRequest,
+  createRouteRequest
+);
+router.get('/transport/requests/mine', authenticateUser, getMyRouteRequests);
+router.delete('/transport/requests/:id', authenticateUser, withdrawRouteRequest);
 
-// Emergency
-router.get('/emergency', getEmergencyContacts);
-router.get('/emergency/:id', getEmergencyContactById);
+// Admin vehicle tracking management (Phase 11)
+router.get('/admin/transport/vehicles', ...adminOnly, adminVehicleListQueryRules, validateRequest, adminListVehicles);
+router.post('/admin/transport/vehicles', ...adminOnly, vehicleCreateRules, validateRequest, adminRegisterVehicle);
+router.get('/admin/transport/vehicles/:id', ...adminOnly, adminGetVehicle);
+router.put('/admin/transport/vehicles/:id', ...adminOnly, vehicleUpdateRules, validateRequest, adminUpdateVehicle);
+router.patch(
+  '/admin/transport/vehicles/:id/status',
+  ...adminOnly,
+  vehicleStatusRules,
+  validateRequest,
+  adminSetVehicleStatus
+);
+router.post('/admin/transport/vehicles/:id/device-key', ...adminOnly, adminRotateDeviceKey);
+router.delete('/admin/transport/vehicles/:id/device-key', ...adminOnly, adminRevokeDeviceKey);
+router.get(
+  '/admin/transport/vehicles/:id/history',
+  ...adminOnly,
+  vehicleHistoryQueryRules,
+  validateRequest,
+  adminGetVehicleHistory
+);
+router.post(
+  '/admin/transport/manual-updates',
+  ...adminOnly,
+  manualUpdateCreateRules,
+  validateRequest,
+  adminCreateManualUpdate
+);
+router.patch(
+  '/admin/transport/manual-updates/:id',
+  ...adminOnly,
+  manualUpdateEditRules,
+  validateRequest,
+  adminCorrectManualUpdate
+);
+
+// Admin transport management (Phase 9)
+router.get('/admin/transport/requests', ...adminOnly, adminListRouteRequests);
+router.patch('/admin/transport/requests/:id/review', ...adminOnly, adminReviewRouteRequest);
+router.get('/admin/transport/routes', ...adminOnly, adminListRoutes);
+router.get('/admin/transport/routes/:id', ...adminOnly, adminGetRoute);
+router.post(
+  '/admin/transport/routes',
+  ...adminOnly,
+  transportRouteCreateRules,
+  validateRequest,
+  adminCreateRoute
+);
+router.put(
+  '/admin/transport/routes/:id',
+  ...adminOnly,
+  transportRouteUpdateRules,
+  validateRequest,
+  adminUpdateRoute
+);
+router.patch('/admin/transport/routes/:id/status', ...adminOnly, adminSetRouteStatus);
+router.delete('/admin/transport/routes/:id', ...adminOnly, adminDeleteRoute);
+
+router.post(
+  '/admin/transport/stops',
+  ...adminOnly,
+  transportStopCreateRules,
+  validateRequest,
+  adminCreateStop
+);
+router.put(
+  '/admin/transport/stops/:id',
+  ...adminOnly,
+  transportStopUpdateRules,
+  validateRequest,
+  adminUpdateStop
+);
+router.delete('/admin/transport/stops/:id', ...adminOnly, adminDeleteStop);
+
+router.post(
+  '/admin/transport/schedules',
+  ...adminOnly,
+  transportScheduleCreateRules,
+  validateRequest,
+  adminCreateSchedule
+);
+router.put(
+  '/admin/transport/schedules/:id',
+  ...adminOnly,
+  transportScheduleUpdateRules,
+  validateRequest,
+  adminUpdateSchedule
+);
+router.delete('/admin/transport/schedules/:id', ...adminOnly, adminDeleteSchedule);
+
+router.post(
+  '/admin/transport/fares',
+  ...adminOnly,
+  transportFareCreateRules,
+  validateRequest,
+  adminCreateFare
+);
+router.put(
+  '/admin/transport/fares/:id',
+  ...adminOnly,
+  transportFareUpdateRules,
+  validateRequest,
+  adminUpdateFare
+);
+router.delete('/admin/transport/fares/:id', ...adminOnly, adminDeleteFare);
 
 // Reviews
 router.get('/reviews/business/:businessId', getReviewsByBusiness);

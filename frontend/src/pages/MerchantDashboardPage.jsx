@@ -1,4 +1,4 @@
-
+import ImageUpload from '../components/common/ImageUpload';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Store, PlusCircle, RefreshCw, Pencil, Archive,
@@ -933,6 +933,7 @@ export default function MerchantDashboardPage() {
                     className={inputClass}
                     placeholder="https://..."
                   />
+                  <ImageUpload onUploaded={(url) => updateOfferField({ target: { name: 'image', value: url, type: 'text' } })} />
                 </div>
 
                 <div className="flex flex-wrap gap-3 pt-2">

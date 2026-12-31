@@ -1,11 +1,12 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   User, Heart, Tag, Bus, AlertTriangle, Star, Bell, Settings, Store, Shield
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useApp } from '../context/AppContext';
-import { MOCK_BUSINESSES, MOCK_OFFERS, MOCK_TRANSPORT, MOCK_REPORTS } from '../utils/mockData';
+import { MOCK_BUSINESSES, MOCK_OFFERS, MOCK_REPORTS } from '../utils/mockData';
+import { fetchTransportRoutes } from '../services/transportService';
 import PageHeader from '../components/common/PageHeader';
 import BusinessCard from '../components/business/BusinessCard';
 import OfferCard from '../components/business/OfferCard';
@@ -16,6 +17,28 @@ import Button from '../components/common/Button';
 export default function UserDashboardPage() {
   const { demoUser, savedBusinesses, savedOffers, savedRoutes } = useApp();
   const [activeTab, setActiveTab] = useState('profile');
+  const [allRoutes, setAllRoutes] = useState([]);
+  const [routesLoading, setRoutesLoading] = useState(false);
+
+  // Load real transport routes only when the "Saved Routes" tab is opened
+  useEffect(() => {
+    if (activeTab !== 'routes' || savedRoutes.length === 0) return undefined;
+    let cancelled = false;
+    setRoutesLoading(true);
+    fetchTransportRoutes()
+      .then((data) => {
+        if (!cancelled) setAllRoutes(data);
+      })
+      .catch(() => {
+        if (!cancelled) setAllRoutes([]);
+      })
+      .finally(() => {
+        if (!cancelled) setRoutesLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [activeTab, savedRoutes.length]);
 
   const tabs = [
     { id: 'profile', label: 'Profile', icon: User },
@@ -30,7 +53,7 @@ export default function UserDashboardPage() {
 
   const myBusinesses = MOCK_BUSINESSES.filter((b) => savedBusinesses.includes(b.id));
   const myOffers = MOCK_OFFERS.filter((o) => savedOffers.includes(o.id));
-  const myRoutes = MOCK_TRANSPORT.filter((r) => savedRoutes.includes(r.id));
+  const myRoutes = allRoutes.filter((r) => savedRoutes.includes(r._id));
 
   return (
     <div>
@@ -127,8 +150,10 @@ export default function UserDashboardPage() {
 
           {activeTab === 'routes' && (
             <div className="space-y-4">
-              {myRoutes.length ? (
-                myRoutes.map((r) => <TransportCard key={r.id} route={r} />)
+              {routesLoading ? (
+                <p className="text-sm text-slate-500 bg-white p-6 rounded-xl border">Loading saved routes...</p>
+              ) : myRoutes.length ? (
+                myRoutes.map((r) => <TransportCard key={r._id} route={r} />)
               ) : (
                 <p className="text-sm text-slate-500 bg-white p-6 rounded-xl border">No saved transport routes yet.</p>
               )}

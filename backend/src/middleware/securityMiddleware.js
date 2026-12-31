@@ -53,13 +53,21 @@ export function notFoundHandler(req, res) {
 }
 
 /**
- * Centralized Error Handling Middleware (never leaks sensitive stack traces in production)
+ * Centralized Error Handling Middleware (never leaks internal error details for server errors)
  */
 export function errorHandler(err, req, res, _next) {
   console.error(`[API Error] ${err.message}`);
 
   if (err.name === 'CastError') {
     return res.status(400).json({ success: false, message: 'Invalid resource ID format.' });
+  }
+
+  if (err.name === 'ValidationError' && err.errors) {
+    return res.status(400).json({
+      success: false,
+      message: 'Validation failed',
+      errors: Object.values(err.errors).map((e) => ({ field: e.path, message: e.message }))
+    });
   }
 
   if (err.code === 11000) {
@@ -69,9 +77,15 @@ export function errorHandler(err, req, res, _next) {
     });
   }
 
-  const statusCode = err.statusCode || 500;
+  const rawStatus = err.statusCode || err.status;
+  const statusCode =
+    Number.isInteger(rawStatus) && rawStatus >= 400 && rawStatus < 600 ? rawStatus : 500;
+
   res.status(statusCode).json({
     success: false,
-    message: err.message || 'Internal Server Error'
+    message:
+      statusCode >= 500
+        ? 'Something went wrong on the server. Please try again later.'
+        : err.message || 'Request failed.'
   });
 }

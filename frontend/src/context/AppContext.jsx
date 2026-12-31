@@ -7,7 +7,7 @@ export const AppProvider = ({ children }) => {
   const [selectedArea, setSelectedArea] = useState('All Narayanganj');
   const [savedBusinesses, setSavedBusinesses] = useState(['biz-1']);
   const [savedOffers, setSavedOffers] = useState(['off-1']);
-  const [savedRoutes, setSavedRoutes] = useState(['tr-1']);
+  const [savedRoutes, setSavedRoutes] = useState([]);
   const [savedEvents, setSavedEvents] = useState(['ev-1']);
   const [demoUser, setDemoUser] = useState({
     name: 'Monayem Islam',
